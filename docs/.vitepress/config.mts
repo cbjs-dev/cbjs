@@ -117,6 +117,10 @@ export default defineConfig({
               link: '/guide/cluster-types',
             },
             {
+              text: 'Runtime Validation',
+              link: '/guide/runtime-validation',
+            },
+            {
               text: 'Utilities',
               link: '/guide/utilities',
             },

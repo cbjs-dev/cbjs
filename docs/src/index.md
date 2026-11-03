@@ -25,7 +25,7 @@ features:
     details: Your IDE will autocomplete document keys and document path for sub-document operations.
   - title: Amazing TypeScript support
     icon: <span><img src="/typescript-logo.svg" /></span>
-    details: Cluster connections are typed so you know what you are getting back.
+    details: Cluster connections are typed so you know what you are getting back. So does your coding agent, and its mistakes become compile errors.
   - title: Compatible with the official client
     icon: <span class="couchbase-logo"></span>
     details: Drop-in replacement for the official library.

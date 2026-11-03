@@ -48,6 +48,10 @@ type MyClusterTypes = {
 };
 ```
 
+:::tip
+Already describe your documents with Zod, ArkType or Valibot? Derive your `DocDef` from those schemas, see [Runtime Validation](runtime-validation).
+:::
+
 Note that the cluster definition must always be wrapped with `ClusterTypes`. Children definitions may use an object directly if they don't need to declare options. 
 
 ## Type safety

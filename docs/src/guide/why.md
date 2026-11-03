@@ -21,6 +21,15 @@ When retrieving a document, the thought of having the type inferred from the key
 
 Cbjs solves all of that for you using TypeScript.
 
+### A guardrail for coding agents
+
+Coding agents now write a good share of our code. They are fast, but they get things wrong with confidence: a field that doesn't exist, a collection that was renamed, a property left out.
+
+With Cbjs, these mistakes are compile errors.  
+The agent reads them and fixes its code before the mistake reaches your cluster.
+
+Types disappear at runtime though. To check documents when they are written, pair them with a schema, and catch the forgotten validations with a lint rule, see [Runtime Validation](runtime-validation).
+
 ### Integration tests
 
 We know the pain of integration tests with a database.
