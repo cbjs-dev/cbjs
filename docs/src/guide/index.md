@@ -1,5 +1,6 @@
 ---
 title: Getting Started | Guide
+description: Install Cbjs, the Couchbase SDK for Node.js and TypeScript, and connect to your cluster.
 ---
 
 # Getting Started

@@ -1,5 +1,6 @@
 ---
 title: Cluster Types | Guide
+description: Describe your Couchbase buckets, scopes, collections and documents once, get type safety and autocompletion everywhere.
 outline: [2, 3]
 next:
   text: 'KeyValue Service'

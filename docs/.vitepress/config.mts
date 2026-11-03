@@ -15,6 +15,7 @@
  */
 import { transformerTwoslash } from '@shikijs/vitepress-twoslash';
 import { defineConfig } from 'vitepress';
+import llmstxt from 'vitepress-plugin-llms';
 
 import { version } from '../../packages/cbjs/package.json';
 
@@ -51,7 +52,7 @@ export default defineConfig({
     ['meta', { name: 'twitter:description', content: 'Inferred return type, path autocompletion and more' }],
     ['meta', { name: 'twitter:image', content: 'https://cbjs.dev/cbjs-og-image.png' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    ['meta', { name: 'keywords', content: 'cbjs, couchbase, sdk, typescript, vitest, esm, node' }],
+    ['meta', { name: 'keywords', content: 'cbjs, couchbase, couchbase sdk, couchbase typescript, couchbase node.js, sdk, typescript, vitest, esm, node, n1ql, sql++' }],
     [
       'script',
       { async: '', src: 'https://www.googletagmanager.com/gtag/js?id=G-0TFQ0L2SG1' },
@@ -102,6 +103,10 @@ export default defineConfig({
             {
               text: 'Getting Started',
               link: '/guide/',
+            },
+            {
+              text: 'Migrate from couchbase',
+              link: '/guide/migrate',
             },
             {
               text: 'Features',
@@ -180,6 +185,15 @@ export default defineConfig({
     footer: {
       copyright: 'Copyright © 2023-Present Jonathan Massuchetti',
     },
+  },
+  vite: {
+    plugins: [
+      llmstxt({
+        domain: 'https://cbjs.dev',
+        description: 'A modern Couchbase SDK for Node.js & TypeScript, drop-in replacement for the official `couchbase` package.',
+        details: 'Cbjs is built on top of the official Couchbase Node.js SDK and ships the same native binary. It adds inferred return types for KV operations, document path autocompletion, typed keyspaces, chainable sub-document operations and vitest fixtures for integration tests.',
+      }),
+    ],
   },
   markdown: {
     codeTransformers: [

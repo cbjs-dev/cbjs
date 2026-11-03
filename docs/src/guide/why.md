@@ -1,5 +1,6 @@
 ---
 title: Why Cbjs | Guide
+description: Why Cbjs exists, how it compares to the official Couchbase Node.js SDK, and why you can rely on it.
 ---
 
 # Why Cbjs
@@ -30,3 +31,46 @@ Running tests concurrently required more a complex setup, resulting in increased
 The dream would be to create the keyspace involved in your test on demand, but also somehow isolate it so two tests using the same keyspace can run concurrently.
 
 Cbjs do that for you transparently when using vitest.
+
+## Cbjs vs `couchbase`
+
+Cbjs is the official library plus a thick layer of TypeScript.
+
+|                                                  | `couchbase` | Cbjs |
+|--------------------------------------------------|:-----------:|:----:|
+| Official native binary                           | ✅          | ✅   |
+| Official API                                     | ✅          | ✅   |
+| ESM native                                       | ❌          | ✅   |
+| KV return type inferred from the document key    | ❌          | ✅   |
+| Document path autocompletion                     | ❌          | ✅   |
+| Typed bucket, scope and collection names         | ❌          | ✅   |
+| Chainable sub-document operations                | ❌          | ✅   |
+| Isolated integration tests with vitest           | ❌          | ✅   |
+| Typed HTTP client for the management API         | ❌          | ✅   |
+
+Ready to switch? Follow the [migration guide](migrate).
+
+## Can you rely on Cbjs ?
+
+Swapping your database client is a serious decision, we know.  
+Here is why it's a safe one.
+
+### The engine is the official one
+
+Cbjs ships the very same native binary as the official library.  
+The code talking to your cluster is the code Couchbase maintains.
+
+### We follow every official release
+
+Each release of the official library is analyzed and brought into Cbjs.  
+Bug fixes and new server features land in Cbjs too, with types on top.
+
+### Tested against real clusters
+
+All the tests of the official library have been ported to vitest, and hundreds more have been added to test the types.  
+Every change runs against Couchbase Server 7.2, 7.6 and 8.0.
+
+### The way back stays short
+
+Cbjs keeps the official API, and the additions are opt-in.  
+If you ever need to go back to `couchbase`, you only have to rewrite the parts using Cbjs exclusive features.

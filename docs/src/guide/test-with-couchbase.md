@@ -1,3 +1,7 @@
+---
+description: How to write reliable integration tests against Couchbase, and avoid the flakiness caused by its asynchronous provisioning.
+---
+
 # How to write tests with Couchbase
 
 When you write tests interacting with Couchbase, it's easy to get fooled by its asynchronicity.  

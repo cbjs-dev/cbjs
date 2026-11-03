@@ -1,5 +1,6 @@
 ---
 title: Features | Guide
+description: Inferred KV return types, document path autocompletion, chainable sub-document operations and more Couchbase features for TypeScript.
 outline: deep
 ---
 
