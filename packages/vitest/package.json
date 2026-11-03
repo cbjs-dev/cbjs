@@ -6,7 +6,10 @@
     "couchbase",
     "vitest",
     "fixture",
-    "test"
+    "test",
+    "testing",
+    "integration-tests",
+    "typescript"
   ],
   "author": "Jonathan MASSUCHETTI <jonathan.massuchetti@dappit.fr>",
   "license": "Apache-2.0",

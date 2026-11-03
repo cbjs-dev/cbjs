@@ -4,8 +4,11 @@
   "description": "A type safe HTTP client for Couchbase.",
   "keywords": [
     "couchbase",
+    "couchbase-sdk",
+    "couchbase-management",
     "client",
     "http",
+    "rest",
     "typescript"
   ],
   "author": "Jonathan MASSUCHETTI <jonathan.massuchetti@dappit.fr>",

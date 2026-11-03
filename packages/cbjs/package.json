@@ -1,15 +1,23 @@
 {
   "name": "@cbjsdev/cbjs",
   "version": "1.32.3",
-  "description": "A modern Couchbase SDK for Node.js and TypeScript.",
+  "description": "A modern Couchbase SDK for Node.js and TypeScript. Drop-in replacement for the official couchbase package.",
   "keywords": [
     "couchbase",
+    "couchbase-sdk",
+    "couchbase-client",
+    "sdk",
     "typescript",
+    "nodejs",
+    "esm",
     "database",
-    "memcached",
     "nosql",
+    "document",
     "json",
-    "document"
+    "key-value",
+    "n1ql",
+    "sql++",
+    "memcached"
   ],
   "author": "Jonathan Massuchetti <jonathan.massuchetti@dappit.fr>",
   "license": "Apache-2.0",

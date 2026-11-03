@@ -4,7 +4,10 @@
   "description": "Utils to manage Couchbase deployment",
   "keywords": [
     "couchbase",
-    "deployment"
+    "deployment",
+    "infrastructure-as-code",
+    "cluster",
+    "typescript"
   ],
   "author": "Jonathan MASSUCHETTI <jonathan.massuchetti@dappit.fr>",
   "license": "Apache-2.0",
