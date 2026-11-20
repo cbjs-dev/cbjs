@@ -1,7 +1,12 @@
 import { describe, it } from 'vitest';
 
 import { getCouchbaseClusterChanges } from './getCouchbaseClusterChanges.js';
-import { CouchbaseClusterConfig, CouchbaseClusterSearchIndexConfig } from './types.js';
+import { toStorableCouchbaseClusterConfig } from './toStorableCouchbaseClusterConfig.js';
+import {
+  CouchbaseClusterConfig,
+  CouchbaseClusterSearchIndexConfig,
+  CouchbaseClusterStorableConfig,
+} from './types.js';
 
 describe('getCouchbaseClusterChanges', () => {
   it('should return an empty array when both currentConfig and nextConfig are empty', ({
@@ -822,6 +827,117 @@ describe('getCouchbaseClusterChanges', () => {
         scope: 'scope1',
       },
     ]);
+  });
+});
+
+describe('getCouchbaseClusterChanges with a current config stored as JSON', () => {
+  const sourceParams = {
+    sourceName: 'bucket1',
+    bucketName: 'bucket1',
+    scopeName: 'scope1',
+  };
+
+  function configWith(
+    searchIndexes?: Record<string, CouchbaseClusterSearchIndexConfig>
+  ): CouchbaseClusterConfig {
+    return {
+      users: [],
+      keyspaces: {
+        bucket1: {
+          ramQuotaMB: 100,
+          scopes: {
+            scope1: {
+              ...(searchIndexes && { searchIndexes }),
+              collections: {
+                collection1: {},
+              },
+            },
+          },
+        },
+      },
+    };
+  }
+
+  function store(config: CouchbaseClusterConfig): CouchbaseClusterStorableConfig {
+    return JSON.parse(
+      JSON.stringify(toStorableCouchbaseClusterConfig(config))
+    ) as CouchbaseClusterStorableConfig;
+  }
+
+  it('should report no change when the config is unchanged', ({ expect }) => {
+    const config = configWith({ searchIndex1: searchIndexConfigFn1 });
+
+    expect(getCouchbaseClusterChanges(store(config), config)).toEqual([]);
+  });
+
+  it('should report a changed search index as updated', ({ expect }) => {
+    const currentConfig = store(configWith({ searchIndex1: searchIndexConfigFn1 }));
+    const nextConfig = configWith({ searchIndex1: searchIndexConfigFn2 });
+
+    expect(getCouchbaseClusterChanges(currentConfig, nextConfig)).toEqual([
+      {
+        type: 'updateSearchIndex',
+        name: 'searchIndex1',
+        bucket: 'bucket1',
+        scope: 'scope1',
+        configFn: searchIndexConfigFn2,
+        config: searchIndexConfigFn2(sourceParams),
+      },
+    ]);
+  });
+
+  it('should report a search index removed from the config as dropped', ({ expect }) => {
+    const currentConfig = store(configWith({ searchIndex1: searchIndexConfigFn1 }));
+    const nextConfig = configWith();
+
+    expect(getCouchbaseClusterChanges(currentConfig, nextConfig)).toEqual([
+      {
+        type: 'dropSearchIndex',
+        name: 'searchIndex1',
+        indexName: 'searchIndex1',
+        bucket: 'bucket1',
+        scope: 'scope1',
+      },
+    ]);
+  });
+
+  it('should report the search indexes of a config stored without them as new, once', ({
+    expect,
+  }) => {
+    const config = configWith({ searchIndex1: searchIndexConfigFn1 });
+    const storedAsIs = JSON.parse(
+      JSON.stringify(config)
+    ) as CouchbaseClusterStorableConfig;
+
+    expect(getCouchbaseClusterChanges(storedAsIs, config)).toEqual([
+      {
+        type: 'createSearchIndex',
+        name: 'searchIndex1',
+        bucket: 'bucket1',
+        scope: 'scope1',
+        configFn: searchIndexConfigFn1,
+        config: searchIndexConfigFn1(sourceParams),
+      },
+    ]);
+    expect(getCouchbaseClusterChanges(store(config), config)).toEqual([]);
+  });
+
+  it('should ignore the order of the keys and the identifiers assigned by the server', ({
+    expect,
+  }) => {
+    const config = configWith({ searchIndex1: searchIndexConfigFn1 });
+    const currentConfig = store(config);
+    const scope = currentConfig.keyspaces.bucket1.scopes.scope1;
+    const definition = scope.searchIndexes!.searchIndex1;
+
+    scope.searchIndexes!.searchIndex1 = {
+      uuid: '5bd7a5c6d0b1e3f4',
+      sourceUUID: '9e1c3b7a2d4f6081',
+      ...Object.fromEntries(Object.entries(definition).reverse()),
+      params: Object.fromEntries(Object.entries(definition.params!).reverse()),
+    } as typeof definition;
+
+    expect(getCouchbaseClusterChanges(currentConfig, config)).toEqual([]);
   });
 });
 

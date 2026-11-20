@@ -20,6 +20,7 @@ import {
   CouchbaseClusterCollectionConfig,
   CouchbaseClusterCollectionIndexConfig,
   CouchbaseClusterConfig,
+  CouchbaseClusterCurrentConfig,
 } from './types.js';
 
 export type CanonicalizeIndexConfigsOptions = {
@@ -64,7 +65,7 @@ export async function canonicalizeIndexConfigs<
   NextConfig extends Partial<CouchbaseClusterConfig>,
 >(
   apiConfig: CouchbaseHttpApiConfig,
-  currentConfig: Partial<CouchbaseClusterConfig>,
+  currentConfig: Partial<CouchbaseClusterCurrentConfig>,
   nextConfig: NextConfig,
   options?: CanonicalizeIndexConfigsOptions
 ): Promise<NextConfig> {
@@ -116,7 +117,7 @@ export async function canonicalizeIndexConfigs<
 async function canonicalizeCollectionIndexes(
   explain: typeof explainCreateQueryIndex,
   apiConfig: CouchbaseHttpApiConfig,
-  currentConfig: Partial<CouchbaseClusterConfig>,
+  currentConfig: Partial<CouchbaseClusterCurrentConfig>,
   bucketName: string,
   scopeName: string,
   collectionName: string,

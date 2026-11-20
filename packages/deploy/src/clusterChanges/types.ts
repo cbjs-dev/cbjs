@@ -201,23 +201,48 @@ export type CouchbaseClusterChangeDropSearchIndex = {
   indexName: string;
 };
 
-export type CouchbaseClusterConfig = {
+/**
+ * The configuration of a cluster.
+ *
+ * @typeParam SearchIndex - How a Search index is described : declared as a function by default,
+ * as the definition it returns in a {@link CouchbaseClusterStorableConfig}.
+ */
+export type CouchbaseClusterConfig<SearchIndex = CouchbaseClusterSearchIndexConfig> = {
   /**
    * The users in your cluster.
    * If the password property is set during an update, a user update will systematically be triggered.
    */
   users: Array<IUser & { domain?: string }>;
-  keyspaces: Record<string, CouchbaseClusterBucketConfig>;
+  keyspaces: Record<string, CouchbaseClusterBucketConfig<SearchIndex>>;
 };
 
-export type CouchbaseClusterBucketConfig = Omit<IBucketSettings, 'name'> & {
-  scopes: Record<string, CouchbaseClusterScopeConfig>;
+/**
+ * A configuration whose Search indexes are the definitions their functions return, so it can be
+ * stored as JSON and passed back later as the current configuration.
+ *
+ * @see toStorableCouchbaseClusterConfig
+ */
+export type CouchbaseClusterStorableConfig = CouchbaseClusterConfig<ISearchIndex>;
+
+/**
+ * The current configuration of a cluster, compared against the next one : a declared
+ * configuration, one built from the live cluster, or one you stored.
+ */
+export type CouchbaseClusterCurrentConfig = CouchbaseClusterConfig<
+  CouchbaseClusterSearchIndexConfig | ISearchIndex
+>;
+
+export type CouchbaseClusterBucketConfig<
+  SearchIndex = CouchbaseClusterSearchIndexConfig,
+> = Omit<IBucketSettings, 'name'> & {
+  scopes: Record<string, CouchbaseClusterScopeConfig<SearchIndex>>;
 };
 
-export type CouchbaseClusterScopeConfig = {
-  collections: Record<string, CouchbaseClusterCollectionConfig>;
-  searchIndexes?: Record<string, CouchbaseClusterSearchIndexConfig>;
-};
+export type CouchbaseClusterScopeConfig<SearchIndex = CouchbaseClusterSearchIndexConfig> =
+  {
+    collections: Record<string, CouchbaseClusterCollectionConfig>;
+    searchIndexes?: Record<string, SearchIndex>;
+  };
 
 export type CouchbaseClusterCollectionConfig = {
   maxExpiry?: number;

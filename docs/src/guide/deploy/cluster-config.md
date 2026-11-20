@@ -162,12 +162,47 @@ The function `getCouchbaseClusterChanges` will compare the previous configuratio
 
 You need to provide a previous configuration in order to manage the deletion of former keyspaces/users/indexes. If no previous configuration is given, only updates and creation are performed.
 
-You can read the current configuration from the live cluster with `buildCouchbaseClusterConfig`, or store the previous configuration yourself - in your database or on disk, for example.
+You can read the current configuration from the live cluster with `buildCouchbaseClusterConfig`, or store the previous configuration yourself - in your database or on disk, for example. See [Storing the previous configuration](#storing-the-previous-configuration).
 
 When the current configuration comes from the live cluster, pass your target configuration through `canonicalizeIndexConfigs` before the comparison : the index definitions reported by the server never match your declared text - see [Expression keys](#expression-keys-and-the-where-clause).
 
 You can then pass the changes to `applyCouchbaseClusterChanges`.
 Each change will be applied and awaited. This means means that if you create an index, it will only return once the index is fully available and built.
+
+### Storing the previous configuration
+
+A Search index is declared as a function, and JSON drops functions.  
+Before you store your configuration, pass it through `toStorableCouchbaseClusterConfig` : it replaces each Search index by the definition it returns for its bucket and scope.  
+Otherwise, every Search index is reported as new on every deployment, and an index you remove from your configuration is never dropped.
+
+```ts twoslash
+import { connect } from '@cbjsdev/cbjs';
+import { CouchbaseHttpApiConfig } from '@cbjsdev/http-client';
+import {
+  applyCouchbaseClusterChanges,
+  CouchbaseClusterConfig,
+  CouchbaseClusterStorableConfig,
+  getCouchbaseClusterChanges,
+  toStorableCouchbaseClusterConfig,
+} from '@cbjsdev/deploy';
+
+declare const nextConfig: CouchbaseClusterConfig;
+declare const apiConfig: CouchbaseHttpApiConfig;
+// ---cut-before---
+const cluster = await connect('couchbase://localhost', {
+  username: 'Administrator',
+  password: 'password',
+});
+const collection = cluster.bucket('myBucket').defaultCollection();
+
+const stored = await collection.get('cluster_config', { throwIfMissing: false });
+const currentConfig: Partial<CouchbaseClusterStorableConfig> = stored?.content ?? {};
+
+const changes = getCouchbaseClusterChanges(currentConfig, nextConfig);
+await applyCouchbaseClusterChanges(cluster, apiConfig, changes);
+
+await collection.upsert('cluster_config', toStorableCouchbaseClusterConfig(nextConfig));
+```
 
 ## Creations
 

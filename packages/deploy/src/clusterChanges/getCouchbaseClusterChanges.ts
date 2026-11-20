@@ -5,6 +5,10 @@ import { normalizeWhereClause } from './areSameIndexDefinitions.js';
 import { areSameIndexKeys } from './areSameIndexKeys.js';
 import { areSameIndexOptions } from './areSameIndexOptions.js';
 import {
+  areSameSearchIndexDefinitions,
+  resolveSearchIndexDefinition,
+} from './searchIndexDefinitions.js';
+import {
   CouchbaseClusterBucketConfig,
   CouchbaseClusterChange,
   CouchbaseClusterChangeCreateBucket,
@@ -29,6 +33,7 @@ import {
   CouchbaseClusterChangeUpdateUserPassword,
   CouchbaseClusterCollectionIndexConfig,
   CouchbaseClusterConfig,
+  CouchbaseClusterCurrentConfig,
 } from './types.js';
 
 /**
@@ -42,7 +47,7 @@ const systemScopes = ['_system', '_default'];
  * to meet the nextConfig, given the currentConfig.
  */
 export function getCouchbaseKeyspaceChanges(
-  currentConfig: Partial<CouchbaseClusterConfig>,
+  currentConfig: Partial<CouchbaseClusterCurrentConfig>,
   nextConfig: Partial<CouchbaseClusterConfig>
 ): CouchbaseClusterChange[] {
   const changes: CouchbaseClusterChange[] = [];
@@ -158,7 +163,7 @@ export function getCouchbaseKeyspaceChanges(
  * to meet the nextConfig, given the currentConfig.
  */
 export function getCouchbaseAccessChanges(
-  currentConfig: Partial<CouchbaseClusterConfig>,
+  currentConfig: Partial<CouchbaseClusterCurrentConfig>,
   nextConfig: Partial<CouchbaseClusterConfig>
 ): CouchbaseClusterChange[] {
   const currentUsersConfig = currentConfig.users ?? [];
@@ -179,7 +184,7 @@ export function getCouchbaseAccessChanges(
  * @param nextConfig
  */
 export function getCouchbaseClusterChanges(
-  currentConfig: Partial<CouchbaseClusterConfig>,
+  currentConfig: Partial<CouchbaseClusterCurrentConfig>,
   nextConfig: Partial<CouchbaseClusterConfig>
 ): CouchbaseClusterChange[] {
   return [
@@ -192,7 +197,7 @@ export function getCouchbaseClusterChanges(
  * Return buckets to drop because they are no longer required.
  */
 function getObsoleteBuckets(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces']
 ): CouchbaseClusterChange[] {
   const currentBuckets = Object.keys(currentConfig);
@@ -210,7 +215,7 @@ function getObsoleteBuckets(
  * Return scopes to drop because they are no longer required.
  */
 function getObsoleteScopes(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string
 ): CouchbaseClusterChangeDropScope[] {
@@ -227,7 +232,7 @@ function getObsoleteScopes(
 }
 
 function getObsoleteCollections(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string,
   scopeName: string
@@ -250,7 +255,7 @@ function getObsoleteCollections(
 }
 
 function getNewCollections(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string,
   scopeName: string
@@ -279,7 +284,7 @@ function getNewCollections(
 }
 
 function getNewScopes(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string
 ): CouchbaseClusterChangeCreateScope[] {
@@ -296,7 +301,7 @@ function getNewScopes(
 }
 
 function getNewBuckets(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces']
 ): CouchbaseClusterChangeCreateBucket[] {
   const currentBuckets = Object.keys(currentConfig);
@@ -314,7 +319,7 @@ function getNewBuckets(
 }
 
 function getUpdatedBuckets(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces']
 ): Array<CouchbaseClusterChangeRecreateBucket | CouchbaseClusterChangeUpdateBucket> {
   const updatableProperties = [
@@ -393,7 +398,7 @@ function getUpdatedBuckets(
 }
 
 function getUpdatedCollections(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string,
   scopeName: string
@@ -442,7 +447,7 @@ function getUpdatedCollections(
 }
 
 function getObsoleteIndexes(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string,
   scopeName: string,
@@ -468,7 +473,7 @@ function getObsoleteIndexes(
 }
 
 function getNewIndexes(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string,
   scopeName: string,
@@ -504,7 +509,7 @@ function getNewIndexes(
 }
 
 function getUpdatedIndexes(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string,
   scopeName: string,
@@ -716,44 +721,30 @@ function getNewUsers(
 }
 
 function getObsoleteSearchIndexes(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string,
   scopeName: string
 ): CouchbaseClusterChangeDropSearchIndex[] {
-  const currentIndexes = Object.keys(
-    currentConfig[bucketName]?.scopes[scopeName]?.searchIndexes ?? {}
-  );
+  const currentIndexes =
+    currentConfig[bucketName]?.scopes[scopeName]?.searchIndexes ?? {};
   const requestedIndexes = Object.keys(
     nextConfig[bucketName]?.scopes[scopeName]?.searchIndexes ?? {}
   );
 
-  return currentIndexes
-    .filter((b) => !requestedIndexes.includes(b))
-    .map((b) => {
-      const currentIndexFn =
-        currentConfig[bucketName]?.scopes[scopeName]?.searchIndexes?.[b];
-
-      invariant(currentIndexFn, 'Search index definition not found.');
-
-      const config = currentIndexFn({
-        sourceName: bucketName,
-        bucketName,
-        scopeName,
-      });
-
-      return {
-        type: 'dropSearchIndex' as const,
-        name: b,
-        indexName: config.name,
-        bucket: bucketName,
-        scope: scopeName,
-      };
-    });
+  return Object.entries(currentIndexes)
+    .filter(([indexConfigName]) => !requestedIndexes.includes(indexConfigName))
+    .map(([indexConfigName, currentIndex]) => ({
+      type: 'dropSearchIndex' as const,
+      name: indexConfigName,
+      indexName: resolveSearchIndexDefinition(currentIndex, bucketName, scopeName).name,
+      bucket: bucketName,
+      scope: scopeName,
+    }));
 }
 
 function getNewSearchIndexes(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string,
   scopeName: string
@@ -761,86 +752,60 @@ function getNewSearchIndexes(
   const currentIndexes = Object.keys(
     currentConfig[bucketName]?.scopes[scopeName]?.searchIndexes ?? {}
   );
-  const requestedIndexes = Object.keys(
-    nextConfig[bucketName]?.scopes[scopeName]?.searchIndexes ?? {}
-  );
+  const requestedIndexes = nextConfig[bucketName]?.scopes[scopeName]?.searchIndexes ?? {};
 
-  return requestedIndexes
-    .filter((indexConfigName) => !currentIndexes.includes(indexConfigName))
-    .map((indexConfigName) => {
-      const requestedIndexFn =
-        nextConfig[bucketName]?.scopes[scopeName]?.searchIndexes?.[indexConfigName];
-
-      invariant(requestedIndexFn, 'Search index definition not found.');
-
-      return {
-        type: 'createSearchIndex',
-        name: indexConfigName,
-        bucket: bucketName,
-        scope: scopeName,
-        configFn: requestedIndexFn,
-        config: requestedIndexFn({
-          sourceName: bucketName,
-          bucketName,
-          scopeName,
-        }),
-      };
-    });
+  return Object.entries(requestedIndexes)
+    .filter(([indexConfigName]) => !currentIndexes.includes(indexConfigName))
+    .map(([indexConfigName, requestedIndexFn]) => ({
+      type: 'createSearchIndex' as const,
+      name: indexConfigName,
+      bucket: bucketName,
+      scope: scopeName,
+      configFn: requestedIndexFn,
+      config: resolveSearchIndexDefinition(requestedIndexFn, bucketName, scopeName),
+    }));
 }
 
 function getUpdatedSearchIndexes(
-  currentConfig: CouchbaseClusterConfig['keyspaces'],
+  currentConfig: CouchbaseClusterCurrentConfig['keyspaces'],
   nextConfig: CouchbaseClusterConfig['keyspaces'],
   bucketName: string,
   scopeName: string
 ): CouchbaseClusterChangeUpdateSearchIndex[] {
-  const requestedIndexes = Object.keys(
-    nextConfig[bucketName]?.scopes[scopeName]?.searchIndexes ?? {}
-  );
+  const currentIndexes =
+    currentConfig[bucketName]?.scopes[scopeName]?.searchIndexes ?? {};
+  const requestedIndexes = nextConfig[bucketName]?.scopes[scopeName]?.searchIndexes ?? {};
 
-  const changes = requestedIndexes
-    .map((b) => {
-      const currentIndexFn =
-        currentConfig[bucketName]?.scopes[scopeName]?.searchIndexes?.[b];
-      const requestedIndexFn =
-        nextConfig[bucketName]?.scopes[scopeName]?.searchIndexes?.[b];
+  return Object.entries(requestedIndexes).flatMap(
+    ([indexConfigName, requestedIndexFn]) => {
+      const currentIndex = currentIndexes[indexConfigName];
 
-      if (!currentIndexFn) {
-        return;
-      }
+      if (currentIndex === undefined) return [];
 
-      invariant(requestedIndexFn, 'Requested search index definition not found.');
+      const requestedIndexConfig = resolveSearchIndexDefinition(
+        requestedIndexFn,
+        bucketName,
+        scopeName
+      );
+      const currentIndexConfig = resolveSearchIndexDefinition(
+        currentIndex,
+        bucketName,
+        scopeName
+      );
 
-      const currentIndexConfig = currentIndexFn({
-        sourceName: bucketName,
-        bucketName: bucketName,
-        scopeName: scopeName,
-      });
+      if (areSameSearchIndexDefinitions(currentIndexConfig, requestedIndexConfig))
+        return [];
 
-      const requestedIndexConfig = requestedIndexFn({
-        sourceName: bucketName,
-        bucketName: bucketName,
-        scopeName: scopeName,
-      });
-
-      invariant(currentIndexFn, 'Current index definition not found.');
-      invariant(requestedIndexFn, 'Requested index definition not found.');
-
-      const indexHasChanged =
-        JSON.stringify(currentIndexConfig) !== JSON.stringify(requestedIndexConfig);
-
-      if (indexHasChanged) {
-        return {
-          type: 'updateSearchIndex',
-          name: b,
+      return [
+        {
+          type: 'updateSearchIndex' as const,
+          name: indexConfigName,
           bucket: bucketName,
           scope: scopeName,
           configFn: requestedIndexFn,
           config: requestedIndexConfig,
-        } satisfies CouchbaseClusterChangeUpdateSearchIndex;
-      }
-    })
-    .filter((c) => c !== undefined);
-
-  return changes as CouchbaseClusterChangeUpdateSearchIndex[];
+        },
+      ];
+    }
+  );
 }

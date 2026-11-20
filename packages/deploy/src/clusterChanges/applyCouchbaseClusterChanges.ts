@@ -662,11 +662,14 @@ async function applyUpsertSearchIndex(
     CouchbaseClusterChangeCreateSearchIndex | CouchbaseClusterChangeUpdateSearchIndex,
   opts: ChangeOptions
 ) {
-  const config = change.configFn({
-    sourceName: change.bucket,
-    bucketName: change.bucket,
-    scopeName: change.scope,
-  });
+  // A copy : the server identifiers set below must not leak into the declared definition.
+  const config = {
+    ...change.configFn({
+      sourceName: change.bucket,
+      bucketName: change.bucket,
+      scopeName: change.scope,
+    }),
+  };
 
   const searchIndexes = await cluster
     .bucket(change.bucket)
