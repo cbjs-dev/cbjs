@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import https from 'node:https';
-import { Parser } from 'tar';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { entries } from 'tar';
 
 /**
  * Build the npm registry tarball URL for a given native package.
@@ -27,65 +29,51 @@ export async function downloadBinary(
   binarySourcePath,
   binaryDestinationPaths
 ) {
-  const url = `https://registry.npmjs.org/@couchbase/${packageName}/-/${packageName}-${packageVersion}.tgz`;
+  const url = buildBinaryUrl(packageName, packageVersion);
 
   console.info('Downloading Couchbase binary', url);
 
   const [binaryDestinationPath, ...copyToPaths] = binaryDestinationPaths;
 
-  const download = new Promise((resolve, reject) => {
-    https
-      .get(url, (response) => {
-        if (response.statusCode !== 200) {
-          response.resume();
-          reject(
-            new Error(
-              `Failed to download Couchbase binary ${packageName}@${packageVersion} ` +
-                `(HTTP ${response.statusCode}). This platform/arch combination may not ` +
-                `be published on npm. URL: ${url}`
-            )
-          );
-          return;
-        }
-
-        let writeComplete;
-
-        const extractor = new Parser();
-
-        extractor.on('entry', (entry) => {
-          if (entry.path === binarySourcePath) {
-            const output = fs.createWriteStream(binaryDestinationPath);
-            writeComplete = new Promise((resolveWrite, rejectWrite) => {
-              output.on('finish', resolveWrite);
-              output.on('error', rejectWrite);
-            });
-            entry.pipe(output);
-          } else {
-            entry.resume();
-          }
-        });
-
-        extractor.on('error', reject);
-        extractor.on('end', () => {
-          if (!writeComplete) {
-            reject(
-              new Error(
-                `Couchbase binary ${binarySourcePath} was not found in ` +
-                  `${packageName}@${packageVersion}.`
-              )
-            );
-            return;
-          }
-
-          writeComplete.then(resolve, reject);
-        });
-
-        response.pipe(extractor);
-      })
-      .on('error', reject);
+  const response = await new Promise((resolve, reject) => {
+    https.get(url, resolve).on('error', reject);
   });
 
-  await download;
+  try {
+    if (response.statusCode !== 200) {
+      throw new Error(
+        `Failed to download Couchbase binary ${packageName}@${packageVersion} ` +
+          `(HTTP ${response.statusCode}). This platform/arch combination may not ` +
+          `be published on npm. URL: ${url}`
+      );
+    }
+
+    let isBinaryWritten = false;
+
+    // The response is an async iterable of chunks, gunzipped by `entries`.
+    // Only the binary's body is read: every other entry is skipped unread.
+    for await (const entry of entries(response)) {
+      if (entry.type === 'File' && entry.path === binarySourcePath) {
+        await pipeline(
+          Readable.fromWeb(entry.body),
+          fs.createWriteStream(binaryDestinationPath)
+        );
+        isBinaryWritten = true;
+        break;
+      }
+    }
+
+    if (!isBinaryWritten) {
+      throw new Error(
+        `Couchbase binary ${binarySourcePath} was not found in ` +
+          `${packageName}@${packageVersion}.`
+      );
+    }
+  } finally {
+    // Leaving the loop early stops reading: close the connection rather than
+    // let it hold the process open until the server gives up.
+    response.destroy();
+  }
 
   copyToPaths.forEach((path) => {
     fs.copyFileSync(binaryDestinationPath, path);

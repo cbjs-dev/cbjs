@@ -33,7 +33,7 @@ bun add @cbjsdev/cbjs
 :::
 
 :::tip
-Cbjs requires Node >=v18.00
+Cbjs requires Node.js 22 or later.
 :::
 
 ## Connect to cluster
