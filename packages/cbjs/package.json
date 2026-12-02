@@ -1,6 +1,6 @@
 {
   "name": "@cbjsdev/cbjs",
-  "version": "1.32.3",
+  "version": "1.32.4",
   "description": "A modern Couchbase SDK for Node.js and TypeScript. Drop-in replacement for the official couchbase package.",
   "keywords": [
     "couchbase",

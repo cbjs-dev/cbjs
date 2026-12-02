@@ -1,6 +1,6 @@
 {
   "name": "@cbjsdev/deploy",
-  "version": "1.32.3",
+  "version": "1.32.4",
   "description": "Utils to manage Couchbase deployment",
   "keywords": [
     "couchbase",
